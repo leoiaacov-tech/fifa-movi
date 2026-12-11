@@ -6,13 +6,31 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: ghcr.io/lameguy64/psn00bsdk:latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Instalar PSn00bSDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.24 --repo Lameguy64/PSn00bSDK --pattern '*Linux*.zip'
+          sudo mkdir -p /opt/psn00bsdk
+          sudo unzip -q -o PSn00bSDK-*Linux*.zip -d /opt/psn00bsdk
+          LIBS=$(find /opt/psn00bsdk -type d -path '*lib/libpsn00b' | head -n1)
+          SDK=$(dirname $(dirname "$LIBS"))
+          GCC=$(find /opt/psn00bsdk -name 'mipsel-none-elf-gcc' | head -n1)
+          sudo chmod -R a+rx /opt/psn00bsdk
+          echo "SDK=$SDK  LIBS=$LIBS  GCC=$GCC"
+          echo "$SDK/bin" >> $GITHUB_PATH
+          echo "$(dirname "$GCC")" >> $GITHUB_PATH
+          echo "PSN00BSDK_LIBS=$LIBS" >> $GITHUB_ENV
+
       - name: Configurar
         run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$PSN00BSDK_LIBS/cmake/sdk.cmake
+
       - name: Compilar
         run: cmake --build build
+
       - name: Subir resultado
         uses: actions/upload-artifact@v4
         with:
