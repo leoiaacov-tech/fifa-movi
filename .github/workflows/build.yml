@@ -1,0 +1,23 @@
+name: Build PS1
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/lameguy64/psn00bsdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$PSN00BSDK_LIBS/cmake/sdk.cmake
+      - name: Compilar
+        run: cmake --build build
+      - name: Subir resultado
+        uses: actions/upload-artifact@v4
+        with:
+          name: futbol-ps1
+          path: |
+            build/futbol.bin
+            build/futbol.cue
+            build/futbol.exe
